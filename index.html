@@ -1,0 +1,438 @@
+import { useState, useRef } from "react";
+
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+const MEAL_BANK = {
+  "🥗 Your Lunches": [
+    { id: "yl1", name: "Spaghetti with tomato sauce", tag: "you", note: "Your fave! 🍅" },
+    { id: "yl2", name: "Tuna pasta salad", tag: "you" },
+    { id: "yl3", name: "Burrito bowl", tag: "you" },
+    { id: "yl4", name: "Tofu bowl (soy-sesame)", tag: "you" },
+    { id: "yl5", name: "Ramen bowl", tag: "you" },
+    { id: "yl6", name: "Garden salad with ranch", tag: "you" },
+    { id: "yl7", name: "Caesar salad", tag: "you" },
+    { id: "yl8", name: "Chicken salad wrap", tag: "you" },
+    { id: "yl9", name: "Spicy tuna wrap", tag: "you", note: "Sriracha, dijon, celery 🌶️" },
+    { id: "yl10", name: "Spiral pasta salad (feta + balsamic)", tag: "you", note: "🍅 Tomatoes in this one!" },
+    { id: "yl11", name: "Spinach parmesan pasta (boursin)", tag: "you" },
+    { id: "yl12", name: "Fritos salad", tag: "you" },
+    { id: "yl13", name: "Chicken Caesar wrap", tag: "you" },
+  ],
+  "🥪 Andrew's Lunches": [
+    { id: "al1", name: "BLT sandwich", tag: "andrew" },
+    { id: "al2", name: "Ham & Cheese sandwich", tag: "andrew" },
+    { id: "al3", name: "Turkey Bacon Club", tag: "andrew" },
+    { id: "al4", name: "Grilled Cheese (boursin + bacon)", tag: "andrew" },
+    { id: "al5", name: "Cold Cut sandwich", tag: "andrew" },
+    { id: "al6", name: "PB&J or PB & Banana", tag: "andrew" },
+    { id: "al7", name: "Montreal Smoked Meat", tag: "andrew" },
+    { id: "al8", name: "Buffalo Ranch Chicken Wrap", tag: "andrew" },
+    { id: "al9", name: "Turkey Ranch Wrap", tag: "andrew" },
+    { id: "al10", name: "Baked Buffalo Chicken Sandwich", tag: "andrew" },
+  ],
+  "🍽️ Shared Lunches": [
+    { id: "sl1", name: "Macaroni salad", tag: "shared" },
+    { id: "sl2", name: "Chicken Caesar wrap", tag: "shared" },
+    { id: "sl3", name: "Beef & veggie ramen", tag: "shared" },
+    { id: "sl4", name: "Burgers (simple)", tag: "shared" },
+    { id: "sl5", name: "Quesadillas", tag: "shared" },
+  ],
+  "🍗 Supper – Chicken": [
+    { id: "sc1", name: "Lemon Garlic Chicken Thighs", tag: "supper" },
+    { id: "sc2", name: "Honey Paprika Garlic Chicken", tag: "supper" },
+    { id: "sc3", name: "Sweet Chili Chicken", tag: "supper" },
+    { id: "sc4", name: "Honey Garlic Chicken", tag: "supper" },
+    { id: "sc5", name: "Chicken Fajitas", tag: "supper" },
+    { id: "sc6", name: "Chicken Quesadillas", tag: "supper" },
+    { id: "sc7", name: "Curry (Vindaloo) Chicken + Basmati", tag: "supper" },
+    { id: "sc8", name: "Dino Nuggets + sides", tag: "supper" },
+    { id: "sc9", name: "Cajun Chicken + pasta", tag: "supper" },
+    { id: "sc10", name: "Mac & Cheese (bacon + broccoli + boursin)", tag: "supper" },
+  ],
+  "🥩 Supper – Beef": [
+    { id: "sb1", name: "Hamburgers", tag: "supper" },
+    { id: "sb2", name: "Hamburger Helper", tag: "supper" },
+    { id: "sb3", name: "Meatballs + sauce", tag: "supper" },
+    { id: "sb4", name: "Beef Tacos", tag: "supper" },
+    { id: "sb5", name: "Burrito Bowls", tag: "supper" },
+    { id: "sb6", name: "Slow Cooker Short Ribs", tag: "supper", note: "🏷️ Short ribs on sale @ Sobeys!" },
+    { id: "sb7", name: "Beef Stir Fry + Basmati", tag: "supper" },
+  ],
+  "🐟 Supper – Fish": [
+    { id: "sf1", name: "Lemon Butter Salmon", tag: "supper", note: "🏷️ True North Salmon @ Sobeys 1000 Scene+ pts" },
+    { id: "sf2", name: "Teriyaki Salmon + Basmati", tag: "supper", note: "🏷️ True North Salmon @ Sobeys 1000 Scene+ pts" },
+    { id: "sf3", name: "Fried Cod", tag: "supper" },
+    { id: "sf4", name: "Fish Cakes", tag: "supper" },
+    { id: "sf5", name: "Janes Fish + wedges", tag: "supper", note: "🏷️ Janes Breaded Fish $8.99 @ Sobeys" },
+    { id: "sf6", name: "Garlic Shrimp + rice", tag: "supper", note: "🏷️ Garlic Shrimp $6.99 @ Sobeys!" },
+  ],
+  "🐷 Supper – Pork / Slow Cooker": [
+    { id: "sp1", name: "Slow Cooker Pulled Pork", tag: "supper", note: "🏷️ Pork chops on sale @ Sobeys!" },
+    { id: "sp2", name: "Honey Garlic Pork Chops", tag: "supper", note: "🏷️ Pork chops on sale @ Sobeys!" },
+    { id: "sp3", name: "Slow Cooker Ribs", tag: "supper", note: "🏷️ Short ribs @ Sobeys this week" },
+    { id: "sp4", name: "Sausages + mashed potatoes", tag: "supper", note: "🏷️ Brandt Kolbassa $6.49 @ Sobeys" },
+    { id: "sp5", name: "BBQ Sausages", tag: "supper", note: "🏷️ Brandt Kolbassa $6.49 @ Sobeys" },
+  ],
+  "🥗 Supper – Other": [
+    { id: "so1", name: "Nachos chaos night", tag: "supper" },
+    { id: "so2", name: "Ramen bowls", tag: "supper" },
+    { id: "so3", name: "Chicken Noodle Soup", tag: "supper" },
+    { id: "so4", name: "Sidekicks + protein", tag: "supper" },
+    { id: "so5", name: "Tomato Soup + grilled cheese", tag: "supper" },
+  ],
+};
+
+const TAG_STYLES = {
+  you: { bg: "#fff0f5", border: "#f4a0bc", text: "#c4567a", label: "You" },
+  andrew: { bg: "#f0f5ff", border: "#a0b8f4", text: "#3a5bbf", label: "Andrew" },
+  shared: { bg: "#f0fff5", border: "#80d9a0", text: "#267a47", label: "Shared" },
+  supper: { bg: "#fffbf0", border: "#f4c96e", text: "#9a6a10", label: "Supper" },
+};
+
+const MEAL_TYPES = {
+  Monday: ["lunch_you", "lunch_andrew", "supper"],
+  Tuesday: ["lunch_you", "lunch_andrew", "supper"],
+  Wednesday: ["lunch_you", "lunch_andrew", "supper"],
+  Thursday: ["lunch_you", "lunch_andrew", "supper"],
+  Friday: ["lunch_you", "lunch_andrew", "supper"],
+  Saturday: ["lunch_you", "supper"],
+  Sunday: ["lunch_you", "supper"],
+};
+
+const SLOT_LABELS = {
+  lunch_you: { label: "Your Lunch", emoji: "🧡", allowedTags: ["you", "shared"] },
+  lunch_andrew: { label: "Andrew's Lunch", emoji: "💙", allowedTags: ["andrew", "shared"] },
+  supper: { label: "Supper", emoji: "🍽️", allowedTags: ["supper"] },
+};
+
+const SALES_NOTES = [
+  { emoji: "🐟", text: "True North Atlantic Salmon (908g) – 1,000 Scene+ pts @ Sobeys" },
+  { emoji: "🍤", text: "Garlic Shrimp Griller (in-store) – $6.99 @ Sobeys" },
+  { emoji: "🐟", text: "Janes Breaded/Battered Fish – $8.99 @ Sobeys" },
+  { emoji: "🥩", text: "Fresh Beef Chuck Short Ribs – 200 Scene+ pts/$20+ @ Sobeys" },
+  { emoji: "🌭", text: "Brandt Kolbassa Sausage – $6.49 @ Sobeys" },
+  { emoji: "🥩", text: "Compliments Marinated Pork Chops/Sirloin Kabobs – $4.99 @ Sobeys" },
+  { emoji: "🥦", text: "Compliments Baby Spinach/Spring Mix – 200 Scene+ pts/2 @ Sobeys" },
+  { emoji: "🍋", text: "Compliments Lemons – 100 Scene+ pts/2 @ Sobeys (great for Lemon Garlic Chicken!)" },
+  { emoji: "🍄", text: "Organic Sliced Mushrooms – 200 Scene+ pts/2 @ Sobeys" },
+  { emoji: "🥕", text: "Baby-Cut Carrots – $4.99 @ Sobeys" },
+  { emoji: "🧄", text: "Garlic – $1.49 & Organic Garlic – $2.99 @ Sobeys" },
+  { emoji: "🍓", text: "Raspberries – $2.99 @ Sobeys (snack from your PDF!)" },
+  { emoji: "🫐", text: "Blackberries – $3.99 @ Sobeys" },
+  { emoji: "🍎", text: "Gala/Ambrosia Apples – $2.47/lb @ Sobeys" },
+];
+
+export default function MealPlanner() {
+  const [slots, setSlots] = useState(() => {
+    const s = {};
+    DAYS.forEach(day => {
+      s[day] = {};
+      (MEAL_TYPES[day] || []).forEach(type => { s[day][type] = null; });
+    });
+    return s;
+  });
+
+  const [dragging, setDragging] = useState(null);
+  const [dragOver, setDragOver] = useState(null);
+  const [activeCategory, setActiveCategory] = useState(Object.keys(MEAL_BANK)[0]);
+  const [showSales, setShowSales] = useState(false);
+  const dragItem = useRef(null);
+
+  const allMeals = Object.values(MEAL_BANK).flat();
+
+  const handleDragStart = (meal) => {
+    setDragging(meal.id);
+    dragItem.current = meal;
+  };
+
+  const handleDrop = (day, slotType) => {
+    const meal = dragItem.current;
+    if (!meal) return;
+    const allowed = SLOT_LABELS[slotType].allowedTags;
+    if (!allowed.includes(meal.tag)) return;
+    setSlots(prev => ({ ...prev, [day]: { ...prev[day], [slotType]: meal } }));
+    setDragging(null);
+    setDragOver(null);
+  };
+
+  const handleRemove = (day, slotType) => {
+    setSlots(prev => ({ ...prev, [day]: { ...prev[day], [slotType]: null } }));
+  };
+
+  const filledCount = Object.values(slots).flatMap(d => Object.values(d)).filter(Boolean).length;
+  const totalSlots = Object.values(MEAL_TYPES).flatMap(v => v).length;
+
+  return (
+    <div style={{ fontFamily: "'Georgia', 'Times New Roman', serif", background: "#faf8f4", minHeight: "100vh", color: "#2c2416" }}>
+      {/* Header */}
+      <div style={{
+        background: "linear-gradient(135deg, #3d2b1f 0%, #6b4226 50%, #8b5e3c 100%)",
+        padding: "32px 28px 24px",
+        position: "relative",
+        overflow: "hidden",
+      }}>
+        <div style={{ position: "absolute", inset: 0, backgroundImage: "radial-gradient(circle at 20% 50%, rgba(255,200,120,0.15) 0%, transparent 60%), radial-gradient(circle at 80% 20%, rgba(255,160,80,0.1) 0%, transparent 50%)" }} />
+        <div style={{ position: "relative" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12 }}>
+            <div>
+              <div style={{ fontSize: 11, letterSpacing: "0.2em", textTransform: "uppercase", color: "#d4a96a", marginBottom: 6, fontFamily: "Georgia, serif" }}>Week of March 5–11, 2026</div>
+              <h1 style={{ margin: 0, fontSize: 28, fontWeight: "normal", color: "#fdf6ec", lineHeight: 1.2, fontFamily: "Georgia, serif" }}>
+                This Week's<br /><em style={{ fontStyle: "italic", color: "#f4c98a" }}>Meal Plan</em>
+              </h1>
+              <div style={{ marginTop: 8, fontSize: 13, color: "#c4956a" }}>Drag meals from the bank → drop into your week</div>
+            </div>
+            <div style={{ textAlign: "right" }}>
+              <div style={{ background: "rgba(255,255,255,0.12)", borderRadius: 12, padding: "12px 18px", backdropFilter: "blur(4px)" }}>
+                <div style={{ fontSize: 22, fontWeight: "bold", color: "#fdf6ec" }}>{filledCount}<span style={{ fontSize: 13, fontWeight: "normal", color: "#c4956a" }}>/{totalSlots}</span></div>
+                <div style={{ fontSize: 11, color: "#d4a96a", letterSpacing: "0.1em" }}>SLOTS FILLED</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ padding: "0 16px 32px", maxWidth: 1100, margin: "0 auto" }}>
+
+        {/* Sales Banner Toggle */}
+        <div style={{ margin: "20px 0 0" }}>
+          <button
+            onClick={() => setShowSales(!showSales)}
+            style={{
+              background: showSales ? "#3d2b1f" : "#fff8ee",
+              color: showSales ? "#f4c98a" : "#7a4a1e",
+              border: "2px solid #d4a050",
+              borderRadius: 10,
+              padding: "10px 20px",
+              fontSize: 13,
+              cursor: "pointer",
+              fontFamily: "Georgia, serif",
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              transition: "all 0.2s",
+            }}
+          >
+            🏷️ {showSales ? "Hide" : "Show"} This Week's St. John's Sales ({SALES_NOTES.length} deals relevant to your meals)
+          </button>
+
+          {showSales && (
+            <div style={{
+              background: "#fffdf7",
+              border: "2px solid #e8d090",
+              borderRadius: 12,
+              padding: "16px 20px",
+              marginTop: 10,
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
+              gap: "8px 16px",
+            }}>
+              <div style={{ gridColumn: "1/-1", fontSize: 11, letterSpacing: "0.15em", textTransform: "uppercase", color: "#9a7030", marginBottom: 4 }}>
+                Sobeys St. John's · March 5–11, 2026
+              </div>
+              {SALES_NOTES.map((s, i) => (
+                <div key={i} style={{ fontSize: 13, color: "#4a3010", display: "flex", gap: 8, alignItems: "flex-start", lineHeight: 1.5 }}>
+                  <span>{s.emoji}</span>
+                  <span>{s.text}</span>
+                </div>
+              ))}
+              <div style={{ gridColumn: "1/-1", marginTop: 8, padding: "10px 14px", background: "#fdf4e0", borderRadius: 8, fontSize: 12, color: "#7a5a20", borderLeft: "3px solid #d4a050" }}>
+                💡 <strong>Your strategy:</strong> Plan meals first using the planner below, then check if any proteins or produce you've already picked happen to be on sale this week — pivot where it makes sense!
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div style={{ display: "flex", gap: 20, marginTop: 20, flexWrap: "wrap" }}>
+
+          {/* Meal Bank */}
+          <div style={{ width: 240, flexShrink: 0 }}>
+            <div style={{ fontSize: 11, letterSpacing: "0.2em", textTransform: "uppercase", color: "#9a6a30", marginBottom: 10 }}>Meal Bank</div>
+
+            {/* Category tabs */}
+            <div style={{ display: "flex", flexDirection: "column", gap: 2, marginBottom: 12 }}>
+              {Object.keys(MEAL_BANK).map(cat => (
+                <button key={cat} onClick={() => setActiveCategory(cat)} style={{
+                  textAlign: "left",
+                  background: activeCategory === cat ? "#3d2b1f" : "transparent",
+                  color: activeCategory === cat ? "#f4c98a" : "#7a5030",
+                  border: activeCategory === cat ? "1px solid #6b4226" : "1px solid transparent",
+                  borderRadius: 8,
+                  padding: "7px 12px",
+                  fontSize: 12,
+                  cursor: "pointer",
+                  fontFamily: "Georgia, serif",
+                  transition: "all 0.15s",
+                }}>
+                  {cat}
+                </button>
+              ))}
+            </div>
+
+            {/* Meal cards */}
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              {MEAL_BANK[activeCategory].map(meal => {
+                const style = TAG_STYLES[meal.tag];
+                return (
+                  <div
+                    key={meal.id}
+                    draggable
+                    onDragStart={() => handleDragStart(meal)}
+                    onDragEnd={() => setDragging(null)}
+                    style={{
+                      background: style.bg,
+                      border: `1.5px solid ${style.border}`,
+                      borderRadius: 9,
+                      padding: "9px 11px",
+                      cursor: "grab",
+                      opacity: dragging === meal.id ? 0.5 : 1,
+                      transition: "transform 0.1s, opacity 0.15s",
+                      transform: dragging === meal.id ? "scale(0.97)" : "scale(1)",
+                    }}
+                  >
+                    <div style={{ fontSize: 12.5, fontFamily: "Georgia, serif", color: "#2c2416", lineHeight: 1.4 }}>{meal.name}</div>
+                    {meal.note && (
+                      <div style={{ fontSize: 10.5, color: style.text, marginTop: 3, fontStyle: "italic" }}>{meal.note}</div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Weekly Grid */}
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 11, letterSpacing: "0.2em", textTransform: "uppercase", color: "#9a6a30", marginBottom: 10 }}>Your Week</div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {DAYS.map(day => {
+                const daySlots = MEAL_TYPES[day] || [];
+                return (
+                  <div key={day} style={{
+                    background: "#fff",
+                    border: "1.5px solid #e8ddd0",
+                    borderRadius: 14,
+                    overflow: "hidden",
+                  }}>
+                    {/* Day header */}
+                    <div style={{
+                      background: "linear-gradient(to right, #f5ede0, #faf5ef)",
+                      padding: "8px 16px",
+                      borderBottom: "1px solid #e8ddd0",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                    }}>
+                      <span style={{ fontSize: 13, fontWeight: "bold", color: "#4a2e10", fontFamily: "Georgia, serif" }}>{day}</span>
+                      <span style={{ fontSize: 11, color: "#b08050" }}>
+                        {daySlots.filter(t => slots[day][t]).length}/{daySlots.length} filled
+                      </span>
+                    </div>
+
+                    {/* Slots */}
+                    <div style={{ padding: "10px 12px", display: "flex", gap: 10, flexWrap: "wrap" }}>
+                      {daySlots.map(slotType => {
+                        const slotConfig = SLOT_LABELS[slotType];
+                        const meal = slots[day][slotType];
+                        const isOver = dragOver === `${day}-${slotType}`;
+
+                        return (
+                          <div
+                            key={slotType}
+                            onDragOver={(e) => { e.preventDefault(); setDragOver(`${day}-${slotType}`); }}
+                            onDragLeave={() => setDragOver(null)}
+                            onDrop={() => { handleDrop(day, slotType); }}
+                            style={{
+                              flex: "1 1 160px",
+                              minWidth: 140,
+                              minHeight: 68,
+                              borderRadius: 10,
+                              border: isOver
+                                ? "2px dashed #c47030"
+                                : meal ? "2px solid #e8d5b0" : "2px dashed #d8c8b0",
+                              background: isOver ? "#fff8ee" : meal ? "#fffdf8" : "#faf7f3",
+                              padding: "8px 10px",
+                              transition: "all 0.15s",
+                              position: "relative",
+                            }}
+                          >
+                            <div style={{ fontSize: 10, color: "#a07840", letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 4 }}>
+                              {slotConfig.emoji} {slotConfig.label}
+                            </div>
+
+                            {meal ? (
+                              <div>
+                                <div style={{
+                                  fontSize: 12,
+                                  fontFamily: "Georgia, serif",
+                                  color: "#2c2416",
+                                  lineHeight: 1.4,
+                                  paddingRight: 18,
+                                }}>
+                                  {meal.name}
+                                </div>
+                                {meal.note && (
+                                  <div style={{ fontSize: 10, color: "#9a6030", marginTop: 2, fontStyle: "italic" }}>{meal.note}</div>
+                                )}
+                                <button
+                                  onClick={() => handleRemove(day, slotType)}
+                                  style={{
+                                    position: "absolute",
+                                    top: 6, right: 8,
+                                    background: "none",
+                                    border: "none",
+                                    color: "#c09060",
+                                    cursor: "pointer",
+                                    fontSize: 14,
+                                    padding: 2,
+                                    lineHeight: 1,
+                                  }}
+                                  title="Remove"
+                                >×</button>
+                              </div>
+                            ) : (
+                              <div style={{ fontSize: 11, color: "#c0a880", fontStyle: "italic" }}>
+                                Drop a meal here
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Legend */}
+            <div style={{ marginTop: 16, display: "flex", gap: 12, flexWrap: "wrap" }}>
+              {Object.entries(TAG_STYLES).map(([tag, s]) => (
+                <div key={tag} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: s.text }}>
+                  <div style={{ width: 10, height: 10, borderRadius: 3, background: s.bg, border: `1.5px solid ${s.border}` }} />
+                  {s.label}
+                </div>
+              ))}
+              <div style={{ fontSize: 11, color: "#a08060", marginLeft: 4 }}>· Drag meals left to right to plan your week</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Notes area */}
+        <div style={{ marginTop: 24, background: "#fff", border: "1.5px solid #e8ddd0", borderRadius: 14, padding: "16px 20px" }}>
+          <div style={{ fontSize: 11, letterSpacing: "0.2em", textTransform: "uppercase", color: "#9a6a30", marginBottom: 8 }}>Andrew's Food Rules (so you never forget 😄)</div>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            {["❌ No pickles", "❌ No full/chunky tomatoes", "❌ No jams or grapes", "❌ Nothing that gushes", "✅ Loves marinara sauce & pizza", "✅ Comfort food & simple meals", "✅ Bold/spicy flavours OK"].map(r => (
+              <span key={r} style={{
+                background: r.startsWith("✅") ? "#f0fff5" : "#fff5f5",
+                border: `1px solid ${r.startsWith("✅") ? "#a0d9b0" : "#f0b0b0"}`,
+                borderRadius: 20,
+                padding: "4px 12px",
+                fontSize: 12,
+                color: r.startsWith("✅") ? "#267a47" : "#a03030",
+              }}>{r}</span>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
